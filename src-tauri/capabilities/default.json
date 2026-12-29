@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/capabilities.json",
+  "description": "Capacites utilisees par Parkour Pro.",
+  "identifier": "default",
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-close",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-toggle-maximize",
+    "dialog:default",
+    "fs:default",
+    "fs:allow-read-text-file",
+    "fs:allow-write-text-file",
+    "fs:allow-exists",
+    "process:default"
+  ],
+  "windows": ["main", "scores"]
+}
