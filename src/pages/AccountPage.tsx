@@ -1,18 +1,24 @@
-// Mon Compte : profil (badge ADMIN si applicable), changement de code,
-// Exporter mes donnees (JSON telecharge), Restaurer (remplace les donnees),
-// Supprimer le compte. En local : nom du fichier .database, heure de
-// derniere sauvegarde, bouton Sauvegarder.
+// Mon Compte : profil, changement de code, Exporter mes donnees (JSON
+// telecharge), Restaurer (remplace les donnees), Supprimer le compte.
+// Nom du fichier .database, heure de derniere sauvegarde, bouton
+// Sauvegarder.
 
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { isValidAccessCode } from "../lib/validation";
 import { useAppStore } from "../store/appStore";
-import { downloadText, isTauriEnvironment, readBrowserFile } from "../services/tauriFileStore";
+import {
+  downloadText,
+  isTauriEnvironment,
+  pickDatabaseFile,
+  pickSaveDatabaseFile,
+  readBrowserFile,
+  TauriFileStore,
+} from "../services/tauriFileStore";
 import { Button, Card, Field, PageTitle, TextInput } from "../components/ui";
 
 export function AccountPage() {
   const user = useAppStore((state) => state.user);
-  const mode = useAppStore((state) => state.mode);
   const localBackend = useAppStore((state) => state.localBackend);
   const localFilePath = useAppStore((state) => state.localFilePath);
   const localSavedAt = useAppStore((state) => state.localSavedAt);
@@ -20,6 +26,7 @@ export function AccountPage() {
   const deleteAccount = useAppStore((state) => state.deleteAccount);
   const exportData = useAppStore((state) => state.exportData);
   const restoreData = useAppStore((state) => state.restoreData);
+  const importLocalDatabase = useAppStore((state) => state.importLocalDatabase);
   const setError = useAppStore((state) => state.setError);
   const setNotice = useAppStore((state) => state.setNotice);
 
@@ -29,6 +36,7 @@ export function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const restoreInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const submitChangeCode = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -94,6 +102,65 @@ export function AccountPage() {
     }
   };
 
+  const exportDatabase = async (): Promise<void> => {
+    if (localBackend === null) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const text = localBackend.serialize();
+      if (isTauriEnvironment()) {
+        const path = await pickSaveDatabaseFile();
+        if (path !== null) {
+          await new TauriFileStore().writeText(path, text);
+          setNotice("Base exportée.");
+        }
+      } else {
+        downloadText("parkour-pro.database", text, "application/json");
+        setNotice("Base exportée.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export de la base impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importDatabaseFile = async (file: File): Promise<void> => {
+    setBusy(true);
+    try {
+      await importLocalDatabase(await readBrowserFile(file));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Import de la base impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importDatabase = async (): Promise<void> => {
+    if (!isTauriEnvironment()) {
+      importInputRef.current?.click();
+      return;
+    }
+    setBusy(true);
+    try {
+      const path = await pickDatabaseFile();
+      if (path === null) {
+        return;
+      }
+      const text = await new TauriFileStore().readText(path);
+      if (text === null) {
+        setError("Impossible de lire ce fichier.");
+        return;
+      }
+      await importLocalDatabase(text);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Import de la base impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submitDeleteAccount = async (): Promise<void> => {
     setBusy(true);
     try {
@@ -113,31 +180,21 @@ export function AccountPage() {
           <h2 className="mb-3 text-lg font-semibold">Profil</h2>
           <p>
             Nom d'utilisateur : <span className="font-semibold">{user?.username}</span>
-            {user?.isAdmin === true && (
-              <span className="ml-2 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-zinc-950">
-                ADMIN
-              </span>
-            )}
           </p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Mode : {mode === "online" ? "En ligne" : "Local"}
-          </p>
-          {mode === "local" && (
-            <div className="mt-3 space-y-2 text-sm">
-              <p>
-                Fichier : <span className="font-mono text-zinc-200">{localFilePath}</span>
-              </p>
-              <p>
-                Derniere sauvegarde :{" "}
-                {localSavedAt !== null
-                  ? new Date(localSavedAt).toLocaleTimeString("fr-FR")
-                  : "Jamais"}
-              </p>
-              <Button variant="secondary" disabled={busy} onClick={() => void saveLocalDatabase()}>
-                Sauvegarder
-              </Button>
-            </div>
-          )}
+          <div className="mt-3 space-y-2 text-sm">
+            <p>
+              Fichier : <span className="font-mono text-zinc-200">{localFilePath}</span>
+            </p>
+            <p>
+              Derniere sauvegarde :{" "}
+              {localSavedAt !== null
+                ? new Date(localSavedAt).toLocaleTimeString("fr-FR")
+                : "Jamais"}
+            </p>
+            <Button variant="secondary" disabled={busy} onClick={() => void saveLocalDatabase()}>
+              Sauvegarder
+            </Button>
+          </div>
         </Card>
 
         <Card>
@@ -205,7 +262,46 @@ export function AccountPage() {
           </div>
         </Card>
 
-        <Card className="border-red-900">
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold">Base de données</h2>
+          <p className="mb-3 text-sm text-zinc-400">
+            La base est stockée automatiquement sur ce poste. Exportez une copie pour la
+            sauvegarder, importez un fichier .database pour remplacer la base courante.
+          </p>
+          <div className="space-y-3">
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void exportDatabase()}
+            >
+              Exporter la base (.database)
+            </Button>
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void importDatabase()}
+            >
+              Importer une base (remplace la base courante)
+            </Button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".database,.json"
+              className="hidden"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (file !== undefined) {
+                  await importDatabaseFile(file);
+                }
+                event.target.value = "";
+              }}
+            />
+          </div>
+        </Card>
+
+        <Card className="border-red-900/60 bg-red-950/10">
           <h2 className="mb-3 text-lg font-semibold text-red-400">Zone dangereuse</h2>
           {confirmDelete ? (
             <div className="space-y-3">

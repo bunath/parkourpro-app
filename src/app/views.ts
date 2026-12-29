@@ -3,11 +3,9 @@
 
 export type View =
   | "landing"
-  | "online-auth"
   | "local-auth"
   | "home"
   | "players"
-  | "admin"
   | "chase-new"
   | "chase-arena"
   | "chase-history"

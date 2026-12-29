@@ -11,11 +11,18 @@
     "core:window:allow-close",
     "core:window:allow-set-fullscreen",
     "core:window:allow-toggle-maximize",
+    "core:path:allow-app-data-dir",
+    "core:path:allow-join",
     "dialog:default",
     "fs:default",
     "fs:allow-read-text-file",
     "fs:allow-write-text-file",
     "fs:allow-exists",
+    "fs:allow-mkdir",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$APPDATA/**" }]
+    },
     "process:default"
   ],
   "windows": ["main", "scores"]

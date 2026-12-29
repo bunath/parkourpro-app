@@ -106,7 +106,7 @@ export function TeamBuilder({
       title={
         inTeam ? "Cliquer pour retirer" : "Cliquer pour ajouter dans l'equipe la moins remplie"
       }
-      className="inline-flex cursor-grab items-center gap-1 rounded-full bg-zinc-800 px-3 py-1 text-sm text-zinc-100 hover:bg-zinc-700 active:cursor-grabbing"
+      className="inline-flex cursor-grab items-center gap-1 rounded-full bg-zinc-800 px-3 py-1 text-sm text-zinc-100 transition-colors hover:bg-zinc-700 active:cursor-grabbing"
     >
       {player.name}
       {player.pseudo !== "" && <span className="text-zinc-400">@{player.pseudo}</span>}
@@ -119,7 +119,7 @@ export function TeamBuilder({
               event.stopPropagation();
               onChange(movePlayerOrder(value, teamId, player.id, "up"));
             }}
-            className="rounded p-0.5 hover:bg-zinc-600"
+            className="rounded-md p-1 transition-colors hover:bg-zinc-600"
           >
             <ArrowUp className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -130,7 +130,7 @@ export function TeamBuilder({
               event.stopPropagation();
               onChange(movePlayerOrder(value, teamId, player.id, "down"));
             }}
-            className="rounded p-0.5 hover:bg-zinc-600"
+            className="rounded-md p-1 transition-colors hover:bg-zinc-600"
           >
             <ArrowDown className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -160,7 +160,7 @@ export function TeamBuilder({
           aria-label="Joueurs disponibles"
           onDragOver={(event) => event.preventDefault()}
           onDrop={onDropToPool}
-          className="rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 p-4"
+          className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/50 p-4"
         >
           <h3 className="mb-3 text-sm font-semibold text-zinc-200">
             Disponibles ({available.length})
@@ -197,7 +197,7 @@ export function TeamBuilder({
               aria-label={team.name}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => onDropToTeam(event, team.id)}
-              className="rounded-xl border border-zinc-700 bg-zinc-900 p-4"
+              className="rounded-2xl border border-zinc-700 bg-zinc-900 p-4 shadow-lg shadow-black/20"
             >
               <div className="mb-3 flex items-center gap-2">
                 <Field label="">
@@ -212,7 +212,7 @@ export function TeamBuilder({
                     type="button"
                     aria-label={`Supprimer ${team.name}`}
                     onClick={() => onChange(removeTeam(value, team.id))}
-                    className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                    className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-amber-400"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>

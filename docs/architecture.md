@@ -1,5 +1,10 @@
 # Architecture
 
+> Ce dépôt est local uniquement : le mode en ligne et le serveur ne font
+> pas partie de ce dépôt. Les sections ci-dessous qui décrivent le mode
+> en ligne ou le serveur sont des restes de la documentation de la
+> réécriture et ne s'appliquent pas ici.
+
 ## Dossiers
 
 - `src/main.tsx` : entree React.

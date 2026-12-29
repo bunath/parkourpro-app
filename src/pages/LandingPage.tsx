@@ -1,9 +1,8 @@
-// Page d'accueil : choix du mode (en ligne / local) et carte Application
-// Bureau (boutons .exe / .zip alimentes par l'API de releases GitHub, URL
-// corrigee bunath/parkourpro).
+// Page d'accueil : acces au mode local et carte Application Bureau
+// (boutons .exe / .zip alimentes par l'API de releases GitHub).
 
 import { useEffect, useState } from "react";
-import { Cloud, Download, FolderOpen, HardDrive, MonitorDown } from "lucide-react";
+import { Download, FolderOpen, HardDrive, MonitorDown } from "lucide-react";
 import { RELEASES_API_URL, REPO_URL } from "../lib/constants";
 import { useAppStore } from "../store/appStore";
 import { Button, Card } from "../components/ui";
@@ -43,7 +42,7 @@ async function loadRelease(): Promise<ReleaseInfo | null> {
 }
 
 export function LandingPage() {
-  const chooseMode = useAppStore((state) => state.chooseMode);
+  const go = useAppStore((state) => state.go);
   const [release, setRelease] = useState<ReleaseInfo | null>(null);
   const [releaseFailed, setReleaseFailed] = useState(false);
 
@@ -76,7 +75,7 @@ export function LandingPage() {
     return (
       <a
         href={asset.browser_download_url}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-sm shadow-amber-400/20 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
       >
         <Download className="h-4 w-4" aria-hidden="true" /> {label} ({formatSize(asset.size)})
       </a>
@@ -85,39 +84,34 @@ export function LandingPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-6 py-10 text-zinc-100">
-      <h1 className="mb-2 text-4xl font-bold">Parkour Pro</h1>
-      <p className="mb-10 text-zinc-400">
+      <h1 className="mb-3 bg-gradient-to-b from-zinc-100 to-zinc-400 bg-clip-text text-5xl font-extrabold tracking-tight text-transparent">
+        Parkour Pro
+      </h1>
+      <p className="mb-12 text-base text-zinc-400">
         Competitions de chase tag et de speedrun : joueurs, equipes, arene en direct.
       </p>
-      <div className="grid w-full max-w-4xl gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-3">
-          <Cloud className="h-8 w-8 text-amber-400" aria-hidden="true" />
-          <h2 className="text-xl font-bold">Mode En ligne</h2>
-          <p className="text-sm text-zinc-400">
-            Base centralisee, synchronisation multi-appareils, historique cloud, acces sur demande
-            validee.
-          </p>
-          <Button className="mt-auto" onClick={() => chooseMode("online")}>
-            Choisir le mode En ligne
-          </Button>
-        </Card>
-        <Card className="flex flex-col gap-3">
-          <FolderOpen className="h-8 w-8 text-amber-400" aria-hidden="true" />
-          <h2 className="text-xl font-bold">Mode Local</h2>
+      <div className="grid w-full max-w-4xl gap-5 md:grid-cols-2">
+        <Card className="flex flex-col gap-3 transition-all hover:-translate-y-0.5 hover:border-zinc-700 hover:shadow-xl hover:shadow-black/30">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/10 ring-1 ring-amber-400/20">
+            <FolderOpen className="h-6 w-6 text-amber-400" aria-hidden="true" />
+          </span>
+          <h2 className="text-xl font-extrabold tracking-tight">Mode Local</h2>
           <p className="text-sm text-zinc-400">
             Tout est stocke dans un fichier .database, zero reseau requis.
           </p>
-          <Button className="mt-auto" onClick={() => chooseMode("local")}>
+          <Button className="mt-auto" onClick={() => go("local-auth")}>
             Choisir le mode Local
           </Button>
         </Card>
       </div>
-      <Card className="mt-4 w-full max-w-4xl">
-        <div className="mb-3 flex items-center gap-2">
-          <MonitorDown className="h-6 w-6 text-amber-400" aria-hidden="true" />
-          <h2 className="text-xl font-bold">Application Bureau</h2>
+      <Card className="mt-5 w-full max-w-4xl">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/10 ring-1 ring-amber-400/20">
+            <MonitorDown className="h-5 w-5 text-amber-400" aria-hidden="true" />
+          </span>
+          <h2 className="text-xl font-extrabold tracking-tight">Application Bureau</h2>
           {release !== null && (
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+            <span className="rounded-full bg-amber-400/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/20">
               Version {release.tag}
             </span>
           )}

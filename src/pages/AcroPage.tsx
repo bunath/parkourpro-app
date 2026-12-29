@@ -36,8 +36,10 @@ export function AcroPage() {
             type="button"
             onClick={() => setTab(item.id)}
             aria-current={tab === item.id ? "page" : undefined}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${
-              tab === item.id ? "bg-amber-400 text-zinc-950" : "bg-zinc-800 text-zinc-300"
+            className={`rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+              tab === item.id
+                ? "bg-amber-400 text-zinc-950 shadow-sm shadow-amber-400/20"
+                : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
             }`}
           >
             {item.label}

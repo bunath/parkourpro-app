@@ -94,45 +94,9 @@ export interface LocalDatabase {
   users: Record<string, LocalUserRecord>;
 }
 
-export interface Session {
-  username: string;
-  token: string;
-  isAdmin: boolean;
-  expiresAt: number;
-}
-
 export interface LoginResult {
   token: string;
   username: string;
-  isAdmin: boolean;
-}
-
-export type AccessRequestStatus = "pending" | "approved" | "rejected";
-
-export interface AccessRequest {
-  // Identifiant serveur de la demande (nombre en base, en chaine ici).
-  // Absent en mode local. Utilise par les routes admin (approve/reject).
-  id?: string;
-  ref: string;
-  fullname: string;
-  email: string;
-  username: string;
-  reason: string;
-  date: string;
-  status: AccessRequestStatus;
-}
-
-export interface AccessRequestInput {
-  fullname: string;
-  email: string;
-  username: string;
-  reason: string;
-}
-
-export interface ApprovedAccount {
-  username: string;
-  email: string;
-  code: string;
 }
 
 // Export JSON (sauvegarde manuelle depuis Mon Compte).
@@ -141,8 +105,7 @@ export interface ExportData extends UserData {
   exportDate: string;
 }
 
-// Payloads live (fenetre scores). Le live reseau est emis par saveLive,
-// la fenetre locale recoit l'etat par evenement Tauri.
+// Payloads live (fenetre scores). La fenetre recoit l'etat par evenement Tauri.
 export interface LiveChaseTeam {
   id: string;
   name: string;

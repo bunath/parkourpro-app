@@ -1,14 +1,13 @@
 // Fenetre scores (deuxieme fenetre Tauri "scores", 1280x720) : attente,
 // compte a rebours 3-2-1, vue chase, vue speed, fin avec podium et
-// confettis. En ligne, lecture via getLive (poll regulier) ; en local,
-// evenement Tauri emis par la fenetre principale.
+// confettis. L'etat arrive par evenement Tauri emis par la fenetre
+// principale.
 
 import { useEffect, useRef, useState } from "react";
 import { Trophy } from "lucide-react";
-import { API_BASE_URL, COUNTDOWN_MS } from "../lib/constants";
+import { COUNTDOWN_MS } from "../lib/constants";
 import { formatDurationMs } from "../lib/format";
 import type { LiveCountdown, LiveEndedPayload, LivePayload } from "../lib/types";
-import { OnlineBackend } from "../services/backend";
 import {
   LIVE_STORAGE_KEY,
   SCORES_TEAM_COLORS,
@@ -133,36 +132,6 @@ export function ScoresView() {
     return () => window.clearTimeout(timer);
   }, [countdown]);
 
-  // En ligne : poll regulier de l'etat live via getLive.
-  useEffect(() => {
-    if (API_BASE_URL.length === 0) {
-      return;
-    }
-    let username: string | null = null;
-    try {
-      username = localStorage.getItem("pp_live_user");
-    } catch {
-      username = null;
-    }
-    if (username === null) {
-      return;
-    }
-    const backend = new OnlineBackend();
-    const poll = async (): Promise<void> => {
-      try {
-        const state = await backend.getLive(username as string);
-        if (state !== null) {
-          setLive(state);
-        }
-      } catch {
-        // Serveur injoignable : on garde le dernier etat recu par evenement.
-      }
-    };
-    void poll();
-    const timer = window.setInterval(() => void poll(), 2000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const resetToWaiting = (): void => {
     setLive(null);
     setCountdown(null);
@@ -188,8 +157,10 @@ export function ScoresView() {
   if (live === null) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-zinc-950 px-6 text-center text-zinc-100">
-        <Trophy className="h-12 w-12 text-amber-400" aria-hidden="true" />
-        <h1 className="text-3xl font-bold">En attente de la competition...</h1>
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-amber-400/10 ring-1 ring-amber-400/20">
+          <Trophy className="h-10 w-10 text-amber-400" aria-hidden="true" />
+        </span>
+        <h1 className="text-4xl font-extrabold tracking-tight">En attente de la competition...</h1>
         <p className="text-zinc-400">
           Lancez une competition chase ou speedrun depuis la fenetre principale.
         </p>
@@ -208,14 +179,17 @@ export function ScoresView() {
       <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 bg-zinc-950 px-6 text-center text-zinc-100">
         <Confetti />
         <p className="text-xl text-zinc-400">{live.competName}</p>
-        <h1 className="text-5xl font-black text-amber-400">VAINQUEUR</h1>
-        <p className="text-3xl font-bold">{winnerName}</p>
+        <h1 className="text-6xl font-black tracking-tight text-amber-400">VAINQUEUR</h1>
+        <p className="text-3xl font-bold tracking-tight">{winnerName}</p>
         {live.type === "chase" && live.scores !== null && (
           <ol className="w-full max-w-md space-y-2 text-left">
             {Object.entries(live.scores)
               .sort((a, b) => b[1] - a[1])
               .map(([teamId, score], index) => (
-                <li key={teamId} className="flex justify-between rounded-lg bg-zinc-900 px-4 py-2">
+                <li
+                  key={teamId}
+                  className="flex justify-between rounded-xl bg-zinc-900 px-4 py-2.5 shadow-sm"
+                >
                   <span>
                     {index + 1}. {teamName(teamId)}
                   </span>
@@ -233,7 +207,7 @@ export function ScoresView() {
               .map((result, index) => (
                 <li
                   key={result.player}
-                  className="flex justify-between rounded-lg bg-zinc-900 px-4 py-2"
+                  className="flex justify-between rounded-xl bg-zinc-900 px-4 py-2.5 shadow-sm"
                 >
                   <span>
                     {index + 1}. {playerName(result.player)}
@@ -263,31 +237,33 @@ export function ScoresView() {
       <main className="min-h-screen bg-zinc-950 px-8 py-6 text-zinc-100">
         <header className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">{live.competName}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">{live.competName}</h1>
             <p className="text-zinc-400">
               Manche {live.manche}
               {live.rounds !== null ? ` / ${live.rounds}` : ""}
             </p>
           </div>
-          <p className="font-mono text-5xl font-bold text-amber-400">{formatDurationMs(timerMs)}</p>
+          <p className="font-mono text-6xl font-bold tracking-tight text-amber-400 tabular-nums">
+            {formatDurationMs(timerMs)}
+          </p>
         </header>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {live.teams.map((team) => (
             <section
               key={team.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900 p-6"
+              className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-lg shadow-black/20"
               style={{
                 borderTop: `4px solid ${SCORES_TEAM_COLORS[team.colorIdx % SCORES_TEAM_COLORS.length]}`,
               }}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xl font-bold">{team.name}</h2>
-                <span className="text-3xl font-black">{team.score}</span>
+                <h2 className="text-xl font-extrabold tracking-tight">{team.name}</h2>
+                <span className="text-4xl font-black tabular-nums">{team.score}</span>
               </div>
               <p className="mb-2 text-lg font-semibold">
                 {team.isChat ? "Chat" : team.isSouris ? "Souris" : ""}
               </p>
-              <p className="text-2xl">{playerName(team.currentPlayer)}</p>
+              <p className="text-2xl font-semibold">{playerName(team.currentPlayer)}</p>
               <p className="mt-2 text-sm text-zinc-400">Suivant : {playerName(team.nextPlayer)}</p>
             </section>
           ))}
@@ -301,17 +277,19 @@ export function ScoresView() {
     <main className="min-h-screen bg-zinc-950 px-8 py-6 text-zinc-100">
       <header className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{live.competName}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">{live.competName}</h1>
           <p className="text-zinc-400">
             Passage {live.currentIdx + 1} / {live.total} : {playerName(live.currentPlayer)}
             {live.currentTeam !== null ? ` (${teamName(live.currentTeam)})` : ""}
           </p>
         </div>
-        <p className="font-mono text-5xl font-bold text-amber-400">{formatDurationMs(timerMs)}</p>
+        <p className="font-mono text-6xl font-bold tracking-tight text-amber-400 tabular-nums">
+          {formatDurationMs(timerMs)}
+        </p>
       </header>
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-zinc-800 text-zinc-400">
+          <tr className="border-b border-zinc-800 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
             <th className="py-2">Rang</th>
             <th>Joueur</th>
             <th>Equipe</th>
@@ -324,8 +302,11 @@ export function ScoresView() {
           {[...live.results]
             .sort((a, b) => a.totalMs - b.totalMs)
             .map((result, index) => (
-              <tr key={result.player} className="border-b border-zinc-900">
-                <td className="py-2">{index + 1}</td>
+              <tr
+                key={result.player}
+                className="border-b border-zinc-900 last:border-0 hover:bg-zinc-800/40"
+              >
+                <td className="py-2 font-semibold text-zinc-300">{index + 1}</td>
                 <td>{playerName(result.player)}</td>
                 <td>{teamName(result.team)}</td>
                 <td className="font-mono">{formatDurationMs(result.rawMs)}</td>

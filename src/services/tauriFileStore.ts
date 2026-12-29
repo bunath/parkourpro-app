@@ -3,9 +3,30 @@
 // navigateur (developpement web). Le fichier .database reste la source de
 // verite : chaque ecriture persiste la base complete.
 
-import { readTextFile, writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { appDataDir, join } from "@tauri-apps/api/path";
+import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { FileStore } from "./backend";
+
+// Nom du fichier de base.
+export const DEFAULT_DATABASE_FILENAME = "parkour-pro.database";
+
+// Chemin de la base par defaut : dossier de donnees de l'application sous
+// Tauri, nom fixe en repli web (memoire + localStorage).
+export async function getDefaultDatabasePath(): Promise<string> {
+  if (!isTauriEnvironment()) {
+    return DEFAULT_DATABASE_FILENAME;
+  }
+  return await join(await appDataDir(), DEFAULT_DATABASE_FILENAME);
+}
+
+// Cree le dossier de donnees de l'application si besoin (Tauri).
+export async function ensureDefaultDatabaseDir(): Promise<void> {
+  if (!isTauriEnvironment()) {
+    return;
+  }
+  await mkdir(await appDataDir(), { recursive: true });
+}
 
 // Presence de l'environnement Tauri dans la page courante.
 export function isTauriEnvironment(): boolean {
@@ -64,13 +85,13 @@ export async function pickDatabaseFile(): Promise<string | null> {
   return typeof selected === "string" ? selected : null;
 }
 
-// Ouvre le dialogue d'enregistrement pour une nouvelle base.
-export async function pickNewDatabaseFile(username: string): Promise<string | null> {
+// Ouvre le dialogue d'enregistrement pour exporter la base.
+export async function pickSaveDatabaseFile(): Promise<string | null> {
   if (!isTauriEnvironment()) {
     return null;
   }
   return await save({
-    defaultPath: `parkour-pro-${username}.database`,
+    defaultPath: DEFAULT_DATABASE_FILENAME,
     filters: [{ name: "Base Parkour Pro", extensions: ["database"] }],
   });
 }

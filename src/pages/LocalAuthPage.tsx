@@ -1,152 +1,64 @@
-// Authentification locale en 3 etapes : (1) ouvrir un fichier .database
-// existant (dialogue Tauri + glisser-deposer) ou creer une base, (2)
-// choisir un compte dans la base, (3) saisir le code, verifie contre le
-// fichier.
+// Authentification locale : premier lancement = creation d'un compte (nom
+// + code a 6 chiffres), la base est creee automatiquement a l'emplacement
+// par defaut ; lancements suivants = connexion nom + code. Aucune
+// selection de fichier.
 
-import { useRef, useState } from "react";
-import type { DragEvent, FormEvent } from "react";
-import { FilePlus2, FolderOpen } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { isValidAccessCode } from "../lib/validation";
-import { createLocalBackend, useAppStore } from "../store/appStore";
-import {
-  downloadText,
-  isTauriEnvironment,
-  pickDatabaseFile,
-  pickNewDatabaseFile,
-  readBrowserFile,
-  TauriFileStore,
-} from "../services/tauriFileStore";
-import { Button, Card, ErrorBanner, Field, Stepper, TextInput } from "../components/ui";
+import { useAppStore } from "../store/appStore";
+import { Button, Card, ErrorBanner, Field, NoticeBanner, TextInput } from "../components/ui";
+
+type AuthMode = "loading" | "login" | "create" | "add";
 
 export function LocalAuthPage() {
   const go = useAppStore((state) => state.go);
-  const setLocalBackend = useAppStore((state) => state.setLocalBackend);
+  const initLocal = useAppStore((state) => state.initLocal);
+  const createLocalAccount = useAppStore((state) => state.createLocalAccount);
+  const addLocalAccount = useAppStore((state) => state.addLocalAccount);
   const loginLocal = useAppStore((state) => state.loginLocal);
-  const localBackend = useAppStore((state) => state.localBackend);
-  const localFilePath = useAppStore((state) => state.localFilePath);
-  const [step, setStep] = useState(1);
+  const notice = useAppStore((state) => state.notice);
+  const setNotice = useAppStore((state) => state.setNotice);
+  const [mode, setMode] = useState<AuthMode>("loading");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [username, setUsername] = useState("");
+  const [code, setCode] = useState("");
+  const [confirmCode, setConfirmCode] = useState("");
 
-  const [newUsername, setNewUsername] = useState("");
-  const [newCode, setNewCode] = useState("");
-  const [accountUsername, setAccountUsername] = useState("");
-  const [accountCode, setAccountCode] = useState("");
-  const [loginCode, setLoginCode] = useState("");
-  const [selectedUser, setSelectedUser] = useState<string | null>(null);
-  const [showCreateAccount, setShowCreateAccount] = useState(false);
-
-  const usernames = localBackend?.listUsernames() ?? [];
-
-  const openDatabaseText = async (path: string, text: string): Promise<void> => {
-    setError(null);
-    setBusy(true);
-    try {
-      const backend = createLocalBackend(path);
-      await backend.loadFromText(text);
-      setLocalBackend(backend, path);
-      setStep(2);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Fichier .database invalide.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const openWithDialog = async (): Promise<void> => {
-    if (isTauriEnvironment()) {
-      const path = await pickDatabaseFile();
-      if (path === null) {
-        return;
-      }
-      const store = new TauriFileStore();
-      const text = await store.readText(path);
-      if (text === null) {
-        setError("Impossible de lire ce fichier.");
-        return;
-      }
-      await openDatabaseText(path, text);
-      return;
-    }
-    fileInputRef.current?.click();
-  };
-
-  const onDropFile = async (event: DragEvent): Promise<void> => {
-    event.preventDefault();
-    setDragOver(false);
-    const file = event.dataTransfer.files[0];
-    if (file === undefined) {
-      return;
-    }
-    await openDatabaseText(file.name, await readBrowserFile(file));
-  };
-
-  const createDatabase = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    setError(null);
-    if (!isValidAccessCode(newCode)) {
-      setError("Le code doit contenir 6 chiffres.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const username = newUsername.trim();
-      let path = `parkour-pro-${username}.database`;
-      if (isTauriEnvironment()) {
-        path = (await pickNewDatabaseFile(username)) ?? path;
-      }
-      const backend = createLocalBackend(path);
-      await backend.createDatabase(username, newCode);
-      setLocalBackend(backend, path);
-      if (!isTauriEnvironment()) {
-        downloadText(path, backend.serialize(), "application/json");
-      }
-      await loginLocal(username, newCode);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Creation de la base impossible.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const createAccount = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    setError(null);
-    if (localBackend === null) {
-      return;
-    }
-    if (!isValidAccessCode(accountCode)) {
-      setError("Le code doit contenir 6 chiffres.");
-      return;
-    }
-    try {
-      localBackend.createAccount(accountUsername.trim(), accountCode);
-      await localBackend.save();
-      setSelectedUser(accountUsername.trim());
-      setShowCreateAccount(false);
-      setAccountUsername("");
-      setAccountCode("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Creation du compte impossible.");
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    initLocal()
+      .then((exists) => {
+        if (!cancelled) {
+          setMode(exists ? "login" : "create");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMode("create");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initLocal]);
 
   const submitLogin = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     setError(null);
-    if (selectedUser === null) {
-      setError("Choisissez un compte.");
+    const name = username.trim();
+    if (name.length === 0) {
+      setError("Saisissez votre nom d'utilisateur.");
       return;
     }
-    if (!isValidAccessCode(loginCode)) {
+    if (!isValidAccessCode(code)) {
       setError("Le code doit contenir 6 chiffres.");
       return;
     }
     setBusy(true);
     try {
-      await loginLocal(selectedUser, loginCode);
+      await loginLocal(name, code);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nom d'utilisateur ou code incorrect.");
     } finally {
@@ -154,174 +66,139 @@ export function LocalAuthPage() {
     }
   };
 
+  const submitCreate = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    setError(null);
+    const name = username.trim();
+    if (name.length === 0) {
+      setError("Choisissez un nom d'utilisateur.");
+      return;
+    }
+    if (!isValidAccessCode(code)) {
+      setError("Le code doit contenir 6 chiffres.");
+      return;
+    }
+    if (code !== confirmCode) {
+      setError("Le code et sa confirmation ne correspondent pas.");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === "add") {
+        await addLocalAccount(name, code);
+      } else {
+        await createLocalAccount(name, code);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Création du compte impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetForm = (): void => {
+    setUsername("");
+    setCode("");
+    setConfirmCode("");
+    setError(null);
+  };
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-6 py-10 text-zinc-100">
-      <h1 className="mb-6 text-3xl font-bold">Mode Local</h1>
-      <Card className="w-full max-w-lg">
-        <Stepper steps={["Base de donnees", "Compte", "Code secret"]} current={step - 1} />
+      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">
+        {mode === "create" ? "Créer un compte" : "Se connecter"}
+      </h1>
+      <Card className="w-full max-w-lg shadow-2xl shadow-black/40">
+        <NoticeBanner message={notice} onClose={() => setNotice(null)} />
         <ErrorBanner message={error} />
-        {step === 1 && (
-          <div className="space-y-6">
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="Ouvrir un fichier .database"
-              onClick={() => void openWithDialog()}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  void openWithDialog();
-                }
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={(event) => void onDropFile(event)}
-              className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center ${dragOver ? "border-amber-400 bg-zinc-800" : "border-zinc-700 bg-zinc-900"}`}
-            >
-              <FolderOpen className="mx-auto mb-2 h-8 w-8 text-amber-400" aria-hidden="true" />
-              <p className="font-semibold">Ouvrir un fichier .database existant</p>
-              <p className="text-sm text-zinc-400">
-                Cliquez pour choisir le fichier, ou glissez-le ici.
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".database,.json"
-                className="hidden"
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  if (file !== undefined) {
-                    await openDatabaseText(file.name, await readBrowserFile(file));
-                  }
-                }}
-              />
-            </div>
-            <div className="border-t border-zinc-800 pt-6">
-              <h2 className="mb-3 flex items-center gap-2 font-semibold">
-                <FilePlus2 className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                Ou creer une base
-              </h2>
-              <form onSubmit={(event) => void createDatabase(event)} className="space-y-4">
-                <Field label="Nom d'utilisateur">
-                  <TextInput
-                    value={newUsername}
-                    onChange={(event) => setNewUsername(event.target.value)}
-                    required
-                  />
-                </Field>
-                <Field label="Code secret (6 chiffres)">
-                  <TextInput
-                    value={newCode}
-                    onChange={(event) =>
-                      setNewCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    inputMode="numeric"
-                    required
-                  />
-                </Field>
-                <Button type="submit" disabled={busy} className="w-full">
-                  {busy ? "Creation..." : "Creer la base"}
-                </Button>
-              </form>
-              <p className="mt-3 text-xs text-zinc-500">
-                Le fichier s'appellera parkour-pro-&lt;nom&gt;.database.
-              </p>
-            </div>
-          </div>
+        {mode === "loading" && (
+          <p className="py-8 text-center text-sm text-zinc-400">Chargement...</p>
         )}
-        {step === 2 && (
-          <div className="space-y-4">
-            <p className="text-sm text-zinc-400">
-              Fichier ouvert : <span className="font-mono text-zinc-200">{localFilePath}</span>
-            </p>
-            {usernames.length === 0 ? (
-              <p className="text-sm text-zinc-400">Aucun compte dans cette base.</p>
-            ) : (
-              <ul className="space-y-2">
-                {usernames.map((username) => (
-                  <li key={username}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedUser(username);
-                        setStep(3);
-                      }}
-                      className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-3 text-left font-semibold hover:border-amber-400"
-                    >
-                      {username}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {showCreateAccount ? (
-              <form
-                onSubmit={(event) => void createAccount(event)}
-                className="space-y-4 border-t border-zinc-800 pt-4"
-              >
-                <Field label="Nom d'utilisateur">
-                  <TextInput
-                    value={accountUsername}
-                    onChange={(event) => setAccountUsername(event.target.value)}
-                    required
-                  />
-                </Field>
-                <Field label="Code secret (6 chiffres)">
-                  <TextInput
-                    value={accountCode}
-                    onChange={(event) =>
-                      setAccountCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    inputMode="numeric"
-                    required
-                  />
-                </Field>
-                <Button type="submit" className="w-full">
-                  Creer le compte
-                </Button>
-              </form>
-            ) : (
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => setShowCreateAccount(true)}
-              >
-                Creer un compte dans cette base
-              </Button>
-            )}
-            <Button variant="ghost" className="w-full" onClick={() => setStep(1)}>
-              Changer de fichier
-            </Button>
-          </div>
-        )}
-        {step === 3 && selectedUser !== null && (
+        {mode === "login" && (
           <form onSubmit={(event) => void submitLogin(event)} className="space-y-4">
-            <p className="text-sm text-zinc-400">
-              Compte : <span className="font-semibold text-zinc-100">{selectedUser}</span>
-            </p>
-            <Field label="Code secret (6 chiffres)">
+            <Field label="Nom d'utilisateur">
               <TextInput
-                value={loginCode}
-                onChange={(event) =>
-                  setLoginCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                inputMode="numeric"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
                 autoFocus
                 required
               />
             </Field>
+            <Field label="Code secret (6 chiffres)">
+              <TextInput
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                required
+              />
+            </Field>
             <Button type="submit" disabled={busy} className="w-full">
-              {busy ? "Verification..." : "Se connecter"}
+              {busy ? "Vérification..." : "Se connecter"}
             </Button>
-            <Button variant="ghost" className="w-full" onClick={() => setStep(2)}>
-              Changer de compte
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                resetForm();
+                setMode("add");
+              }}
+            >
+              Créer un compte dans cette base
             </Button>
           </form>
         )}
+        {(mode === "create" || mode === "add") && (
+          <form onSubmit={(event) => void submitCreate(event)} className="space-y-4">
+            <p className="text-sm text-zinc-400">
+              {mode === "create"
+                ? "Premier lancement : créez votre compte, la base est créée automatiquement."
+                : "Ajoutez un compte à la base existante."}
+            </p>
+            <Field label="Nom d'utilisateur">
+              <TextInput
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                autoFocus
+                required
+              />
+            </Field>
+            <Field label="Code secret (6 chiffres)">
+              <TextInput
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                required
+              />
+            </Field>
+            <Field label="Confirmer le code secret">
+              <TextInput
+                value={confirmCode}
+                onChange={(event) =>
+                  setConfirmCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                inputMode="numeric"
+                required
+              />
+            </Field>
+            <Button type="submit" disabled={busy} className="w-full">
+              {busy ? "Création..." : "Créer le compte"}
+            </Button>
+            {mode === "add" && (
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  resetForm();
+                  setMode("login");
+                }}
+              >
+                Retour à la connexion
+              </Button>
+            )}
+          </form>
+        )}
         <Button variant="ghost" className="mt-4 w-full" onClick={() => go("landing")}>
-          Retour a l'accueil
+          Retour à l'accueil
         </Button>
       </Card>
     </main>

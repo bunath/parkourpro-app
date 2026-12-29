@@ -86,7 +86,7 @@ export function SpeedWizardPage() {
           return (
             <li
               key={playerId}
-              className="flex items-center gap-2 rounded-lg bg-zinc-800 px-3 py-2 text-sm"
+              className="flex items-center gap-2 rounded-xl bg-zinc-800 px-3 py-2 text-sm shadow-sm"
             >
               <span className="w-6 font-semibold text-zinc-400">{index + 1}.</span>
               <span className="flex-1">{player?.name ?? playerId}</span>
@@ -94,7 +94,7 @@ export function SpeedWizardPage() {
                 type="button"
                 aria-label="Monter"
                 onClick={() => setBuilder(movePlayerOrder(builder, team.id, playerId, "up"))}
-                className="rounded p-1 hover:bg-zinc-700"
+                className="rounded-lg p-1.5 transition-colors hover:bg-zinc-700"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -102,7 +102,7 @@ export function SpeedWizardPage() {
                 type="button"
                 aria-label="Descendre"
                 onClick={() => setBuilder(movePlayerOrder(builder, team.id, playerId, "down"))}
-                className="rounded p-1 hover:bg-zinc-700"
+                className="rounded-lg p-1.5 transition-colors hover:bg-zinc-700"
               >
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -123,7 +123,7 @@ export function SpeedWizardPage() {
             <button
               type="button"
               onClick={() => selectMode("solo")}
-              className={`rounded-xl border p-6 text-left ${mode === "solo" ? "border-amber-400 bg-zinc-800" : "border-zinc-700"}`}
+              className={`rounded-2xl border p-6 text-left transition-all hover:border-zinc-500 ${mode === "solo" ? "border-amber-400 bg-zinc-800 shadow-lg shadow-amber-400/10 ring-1 ring-amber-400/40" : "border-zinc-700"}`}
             >
               <span className="block text-lg font-bold">Solo</span>
               <span className="text-sm text-zinc-400">
@@ -133,7 +133,7 @@ export function SpeedWizardPage() {
             <button
               type="button"
               onClick={() => selectMode("equipe")}
-              className={`rounded-xl border p-6 text-left ${mode === "equipe" ? "border-amber-400 bg-zinc-800" : "border-zinc-700"}`}
+              className={`rounded-2xl border p-6 text-left transition-all hover:border-zinc-500 ${mode === "equipe" ? "border-amber-400 bg-zinc-800 shadow-lg shadow-amber-400/10 ring-1 ring-amber-400/40" : "border-zinc-700"}`}
             >
               <span className="block text-lg font-bold">Equipe</span>
               <span className="text-sm text-zinc-400">

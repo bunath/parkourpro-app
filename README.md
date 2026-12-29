@@ -14,9 +14,11 @@ Version 0.1.0 : la réécriture est complète et vérifiée (voir `CHANGELOG.md`
 
 Fonctionnel :
 
-- Page d'accueil (landing) avec choix du mode et code source.
-- Mode local : ouverture ou création d'un fichier `.database` (3 étapes :
-  fichier, compte, code), import des anciens fichiers, sauvegarde explicite.
+- Page d'accueil (landing) : accès au mode local, vérification des mises à
+  jour (releases GitHub `bunath/parkourpro-app`) et code source.
+- Mode local : premier lancement = création d'un compte, la base est créée
+  automatiquement ; ensuite connexion nom + code. Export / import de la
+  base depuis Mon Compte.
 - Joueurs et équipes (création, renommage, suppression, constructeur
   d'équipes avec glisser-déposer et répartition automatique).
 - Chase Tag : assistant de création, arène en direct (chrono, touchée /
@@ -35,9 +37,9 @@ Non fait (voir `CHANGELOG.md`, section « Reste ouvert ») :
   il reste à le refaire selon les vraies règles.
 - Les icônes dans `src-tauri/icons/` sont à générer (`pnpm tauri icon`).
 
-Note : le code du mode en ligne est encore présent mais inactif
-(`API_BASE_URL` vide) ; il sera retiré dans une prochaine étape. Le
-serveur ne fait pas partie de ce dépôt.
+Le mode en ligne est retiré : seul appel vers l'extérieur, la
+vérification des mises à jour sur la page d'accueil (releases
+`bunath/parkourpro-app`).
 
 ## Stack
 
@@ -57,7 +59,7 @@ pnpm build      # build web (dist/)
 pnpm tauri build
 pnpm typecheck
 pnpm lint
-pnpm test       # 96 tests (Vitest)
+pnpm test       # 86 tests (Vitest)
 pnpm format
 ```
 

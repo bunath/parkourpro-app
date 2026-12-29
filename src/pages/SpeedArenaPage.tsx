@@ -159,11 +159,11 @@ export function SpeedArenaPage() {
         subtitle={`Passage ${game.currentIdx + 1} / ${game.runOrder.length}`}
       />
       <Card className="mb-6 text-center">
-        <p className="text-xl font-semibold">
+        <p className="text-2xl font-bold tracking-tight">
           {currentPlayerId !== null ? store.playerName(currentPlayerId) : "-"}
           {currentTeam !== undefined ? ` (${currentTeam.name})` : ""}
         </p>
-        <p className="my-4 font-mono text-6xl font-bold text-amber-400">
+        <p className="my-4 font-mono text-7xl font-bold tracking-tight text-amber-400 tabular-nums">
           {formatDurationMs(stopwatch.elapsedMs)}
         </p>
         <p className="text-sm text-zinc-400">
@@ -201,7 +201,11 @@ export function SpeedArenaPage() {
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" /> Annuler une faute
           </Button>
-          <Button disabled={busy} onClick={() => void validateCurrentRun()}>
+          <Button
+            disabled={busy}
+            onClick={() => void validateCurrentRun()}
+            className="px-6 py-3 text-base"
+          >
             Valider le run
           </Button>
         </div>
@@ -209,10 +213,10 @@ export function SpeedArenaPage() {
 
       {game.results.length > 0 && (
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">Resultats</h2>
+          <h2 className="mb-3 text-lg font-bold tracking-tight">Resultats</h2>
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-zinc-800 text-zinc-400">
+              <tr className="border-b border-zinc-800 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
                 <th className="py-2">Rang</th>
                 <th>Joueur</th>
                 <th>Equipe</th>
@@ -225,8 +229,11 @@ export function SpeedArenaPage() {
             </thead>
             <tbody>
               {sortedResults.map(({ result, index }, rank) => (
-                <tr key={`${result.player}-${index}`} className="border-b border-zinc-900">
-                  <td className="py-2">{rank + 1}</td>
+                <tr
+                  key={`${result.player}-${index}`}
+                  className="border-b border-zinc-900 last:border-0 hover:bg-zinc-800/40"
+                >
+                  <td className="py-2 font-semibold text-zinc-300">{rank + 1}</td>
                   <td>{store.playerName(result.player)}</td>
                   <td>{result.team !== null ? store.teamName(result.team) : "-"}</td>
                   <td className="font-mono">

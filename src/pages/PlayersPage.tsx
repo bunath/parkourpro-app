@@ -87,7 +87,7 @@ export function PlayersPage() {
       />
       <section aria-label="Joueurs" className="mb-8">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Joueurs ({data.players.length})</h2>
+          <h2 className="text-xl font-bold tracking-tight">Joueurs ({data.players.length})</h2>
           <Button onClick={() => setShowAddPlayer(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" /> Ajouter un joueur
           </Button>
@@ -97,8 +97,11 @@ export function PlayersPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.players.map((player) => (
-              <Card key={player.id} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-lg font-bold text-zinc-950">
+              <Card
+                key={player.id}
+                className="flex items-center gap-3 transition-shadow hover:shadow-xl hover:shadow-black/30"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-lg font-bold text-zinc-950 ring-2 ring-amber-400/20">
                   {player.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -117,7 +120,7 @@ export function PlayersPage() {
                       });
                     }
                   }}
-                  className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                  className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-amber-400"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -128,7 +131,7 @@ export function PlayersPage() {
       </section>
 
       <section aria-label="Equipes">
-        <h2 className="mb-4 text-lg font-semibold">Equipes ({data.teams.length})</h2>
+        <h2 className="mb-4 text-xl font-bold tracking-tight">Equipes ({data.teams.length})</h2>
         <form onSubmit={(event) => void createTeam(event)} className="mb-4 flex gap-2">
           <TextInput
             value={newTeamName}
@@ -167,7 +170,7 @@ export function PlayersPage() {
                         });
                       }
                     }}
-                    className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                    className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-amber-400"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -181,9 +184,9 @@ export function PlayersPage() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => void toggleTeamPlayer(team, player.id)}
-                        className={`rounded-full px-3 py-1 text-sm ${
+                        className={`rounded-full px-3 py-1 text-sm transition-colors ${
                           selected
-                            ? "bg-amber-400 font-semibold text-zinc-950"
+                            ? "bg-amber-400 font-semibold text-zinc-950 shadow-sm"
                             : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
                         }`}
                       >

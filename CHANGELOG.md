@@ -4,6 +4,52 @@
 > basée sur la réécriture v0.1.0. Le serveur et le mode en ligne ne font
 > pas partie de ce dépôt.
 
+## Retrait du mode en ligne
+
+Le mode en ligne est retiré : l'application est locale uniquement. Le
+seul appel vers l'extérieur est la vérification des mises à jour sur la
+page d'accueil (releases GitHub `bunath/parkourpro-app`).
+
+- Supprimés : `OnlineBackend`, `OnlineLivePublisher`, pages
+  `OnlineAuthPage` et `AdminPage`, service `notifications.ts` (formatage
+  Discord des demandes d'accès), flux demande d'accès / approbation /
+  refus (types `AccessRequest`, `AccessRequestInput`, `ApprovedAccount`),
+  session en ligne (`pp_session_v1`, `SESSION_DURATION_*`), constantes
+  `API_BASE_URL` et `APP_URL`.
+- `RELEASES_API_URL` et `REPO_URL` pointent sur `bunath/parkourpro-app`.
+- La fenêtre scores ne lit plus l'état via l'API : événement Tauri
+  uniquement (repli web inchangé).
+- Tests : 78 (18 tests en ligne retirés).
+
+## Flux local simplifié
+
+- Plus de sélection de fichier au démarrage : premier lancement =
+  création d'un compte (nom + code à 6 chiffres), la base est créée
+  automatiquement à l'emplacement par défaut (dossier de données de
+  l'application sous Tauri, nom fixe en développement web). Lancements
+  suivants = connexion nom + code.
+- Mon Compte : « Exporter la base » (copie du fichier `.database`) et
+  « Importer une base » (remplace la base courante, retour à la
+  connexion). L'export / import JSON reste en place.
+- Permissions Tauri : `core:path` (dossier de données), `fs:allow-mkdir`
+  et portée `fs:scope` sur `$APPDATA/**`.
+- Tests : 86 (8 nouveaux tests pour le flux local et l'import).
+
+## Refonte visuelle
+
+- Thème sombre zinc + ambre conservé, hiérarchie et espacements retravaillés.
+- Primitifs partagés : boutons arrondis avec anneau de focus ambre et léger
+  rétrécissement au clic, cartes arrondies avec ombre, titres plus grands,
+  champs avec anneau de focus, modale avec flou d'arrière-plan.
+- Page d'accueil : titre en dégradé, cartes avec icônes encadrées et survol,
+  badge de version teinté ambre.
+- Navigation : logo dans un carré ambre, élément actif teinté ambre.
+- Accueil, arènes, fenêtre scores, joueurs, assistants et historiques :
+  chronos plus grands avec chiffres tabulaires, cartes d'équipes avec
+  anneau de rôle, boutons d'action principaux plus grands, tableaux avec
+  en-têtes en petites capitales et survol des lignes.
+- Aucun changement fonctionnel.
+
 ## 0.1.0
 
 Reecriture complete de Parkour Pro en Tauri 2 + React 19 + TypeScript,

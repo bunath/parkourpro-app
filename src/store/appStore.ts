@@ -1,12 +1,10 @@
-// Store global (Zustand) : vue courante, mode, utilisateur, backend actif et
-// donnees. Le store appelle DataBackend, jamais l'API directement, et
-// recharge les donnees apres chaque mutation.
+// Store global (Zustand) : vue courante, utilisateur, backend local et
+// donnees. Le store appelle DataBackend et recharge les donnees apres
+// chaque mutation.
 
 import { create } from "zustand";
-import { API_BASE_URL, SESSION_DURATION_MS } from "../lib/constants";
 import { migrateExportJson } from "../lib/migration";
 import type {
-  AccessRequest,
   ChaseCompetition,
   LiveCountdown,
   LivePayload,
@@ -17,17 +15,18 @@ import type {
 } from "../lib/types";
 import { generateId } from "../lib/validation";
 import type { View } from "../app/views";
-import { LocalBackend, OnlineBackend, emptyUserData, type DataBackend } from "../services/backend";
+import { LocalBackend, emptyUserData, type DataBackend } from "../services/backend";
 import type { ChaseState } from "../services/chase";
 import type { SpeedState } from "../services/speed";
 import { publishCountdown, publishLive } from "../services/live";
-import { TauriFileStore } from "../services/tauriFileStore";
-
-export type Mode = "online" | "local";
+import {
+  TauriFileStore,
+  ensureDefaultDatabaseDir,
+  getDefaultDatabasePath,
+} from "../services/tauriFileStore";
 
 export interface CurrentUser {
   username: string;
-  isAdmin: boolean;
 }
 
 export interface ChasePrefill {
@@ -35,47 +34,8 @@ export interface ChasePrefill {
   teams: Team[];
 }
 
-interface SessionRecord {
-  username: string;
-  token: string;
-  isAdmin: boolean;
-  expiresAt: number;
-}
-
-const SESSION_KEY = "pp_session_v1";
-
-function readSession(): SessionRecord | null {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (raw === null) {
-      return null;
-    }
-    const parsed = JSON.parse(raw) as SessionRecord;
-    if (parsed.expiresAt < Date.now()) {
-      localStorage.removeItem(SESSION_KEY);
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(record: SessionRecord): void {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(record));
-}
-
-function clearSession(): void {
-  localStorage.removeItem(SESSION_KEY);
-}
-
-export function isOnlineConfigured(): boolean {
-  return API_BASE_URL.length > 0;
-}
-
 interface AppStore {
   view: View;
-  mode: Mode | null;
   user: CurrentUser | null;
   backend: DataBackend | null;
   localBackend: LocalBackend | null;
@@ -85,7 +45,6 @@ interface AppStore {
   dataLoading: boolean;
   error: string | null;
   notice: string | null;
-  requests: AccessRequest[];
   chaseGame: ChaseState | null;
   speedGame: SpeedState | null;
   chasePrefill: ChasePrefill | null;
@@ -93,14 +52,14 @@ interface AppStore {
   go: (view: View) => void;
   setError: (message: string | null) => void;
   setNotice: (message: string | null) => void;
-  chooseMode: (mode: Mode) => void;
-  loginOnline: (username: string, code: string, remember: boolean) => Promise<void>;
-  restoreOnlineSession: () => Promise<boolean>;
   setLocalBackend: (backend: LocalBackend, filePath: string) => void;
+  initLocal: () => Promise<boolean>;
+  createLocalAccount: (username: string, code: string) => Promise<void>;
+  addLocalAccount: (username: string, code: string) => Promise<void>;
+  importLocalDatabase: (text: string) => Promise<void>;
   loginLocal: (username: string, code: string) => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => void;
   refresh: () => Promise<void>;
-  refreshRequests: () => Promise<void>;
   setChaseGame: (game: ChaseState | null) => void;
   setSpeedGame: (game: SpeedState | null) => void;
   setChasePrefill: (prefill: ChasePrefill | null) => void;
@@ -112,8 +71,6 @@ interface AppStore {
   deleteChaseCompetition: (competitionId: string) => Promise<void>;
   saveSpeedCompetition: (competition: SpeedCompetition) => Promise<void>;
   deleteSpeedCompetition: (competitionId: string) => Promise<void>;
-  approveRequest: (ref: string) => Promise<{ username: string; email: string; code: string }>;
-  rejectRequest: (ref: string) => Promise<void>;
   changeCode: (oldCode: string, newCode: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   exportData: () => { filename: string; text: string };
@@ -126,7 +83,6 @@ interface AppStore {
 
 export const useAppStore = create<AppStore>()((set, get) => ({
   view: "landing",
-  mode: null,
   user: null,
   backend: null,
   localBackend: null,
@@ -136,7 +92,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   dataLoading: false,
   error: null,
   notice: null,
-  requests: [],
   chaseGame: null,
   speedGame: null,
   chasePrefill: null,
@@ -145,63 +100,68 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   setError: (message) => set({ error: message }),
   setNotice: (message) => set({ notice: message }),
 
-  chooseMode: (mode) => {
-    if (mode === "online") {
-      set({
-        mode,
-        backend: new OnlineBackend(),
-        localBackend: null,
-        view: "online-auth",
-        error: null,
-      });
-      return;
-    }
-    set({ mode, view: "local-auth", error: null });
-  },
-
-  loginOnline: async (username, code, remember) => {
-    const backend = get().backend;
-    if (backend === null || !(backend instanceof OnlineBackend)) {
-      throw new Error("Backend en ligne non initialise.");
-    }
-    const result = await backend.login(username, code);
-    if (remember) {
-      writeSession({
-        username: result.username,
-        token: result.token,
-        isAdmin: result.isAdmin,
-        expiresAt: Date.now() + SESSION_DURATION_MS,
-      });
-    }
-    set({ user: { username: result.username, isAdmin: result.isAdmin }, view: "home" });
-    await get().refresh();
-  },
-
-  restoreOnlineSession: async () => {
-    const session = readSession();
-    if (session === null || !isOnlineConfigured()) {
-      return false;
-    }
-    const backend = new OnlineBackend();
-    backend.setSession(session.token, session.username);
-    set({
-      mode: "online",
-      backend,
-      user: { username: session.username, isAdmin: session.isAdmin },
-      view: "home",
-    });
-    try {
-      await get().refresh();
-      return true;
-    } catch {
-      clearSession();
-      set({ user: null, backend: null, mode: null, view: "landing" });
-      return false;
-    }
-  },
-
   setLocalBackend: (backend, filePath) =>
-    set({ mode: "local", backend, localBackend: backend, localFilePath: filePath }),
+    set({ backend, localBackend: backend, localFilePath: filePath }),
+
+  // Ouvre la base a l'emplacement par defaut. Renvoie vrai si une base
+  // existe deja (connexion), faux sinon (creation de compte).
+  initLocal: async () => {
+    const filePath = await getDefaultDatabasePath();
+    const backend = createLocalBackend(filePath);
+    try {
+      await backend.load();
+    } catch {
+      set({ backend, localBackend: backend, localFilePath: filePath });
+      return false;
+    }
+    set({ backend, localBackend: backend, localFilePath: filePath });
+    return true;
+  },
+
+  // Premier lancement : cree la base a l'emplacement par defaut avec un
+  // premier compte, puis connecte directement.
+  createLocalAccount: async (username, code) => {
+    const backend = get().localBackend;
+    if (backend === null) {
+      throw new Error("Base locale non initialisee.");
+    }
+    await ensureDefaultDatabaseDir();
+    await backend.createDatabase(username, code);
+    await get().loginLocal(username, code);
+  },
+
+  // Ajoute un compte dans la base existante, puis connecte directement.
+  addLocalAccount: async (username, code) => {
+    const backend = get().localBackend;
+    if (backend === null) {
+      throw new Error("Base locale non initialisee.");
+    }
+    backend.createAccount(username, code);
+    await backend.save();
+    await get().loginLocal(username, code);
+  },
+
+  // Remplace la base courante par le contenu importe, puis renvoie vers
+  // la connexion (les comptes sont ceux de la base importee).
+  importLocalDatabase: async (text) => {
+    const backend = get().localBackend;
+    if (backend === null) {
+      throw new Error("Base locale non initialisee.");
+    }
+    await backend.loadFromText(text);
+    await ensureDefaultDatabaseDir();
+    await backend.save();
+    set({
+      view: "local-auth",
+      user: null,
+      localSavedAt: null,
+      data: emptyUserData(),
+      chaseGame: null,
+      speedGame: null,
+      chasePrefill: null,
+    });
+    set({ notice: "Base importée. Connectez-vous avec un compte de cette base." });
+  },
 
   loginLocal: async (username, code) => {
     const backend = get().localBackend;
@@ -209,29 +169,20 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       throw new Error("Aucune base locale ouverte.");
     }
     const result = await backend.login(username, code);
-    set({ user: { username: result.username, isAdmin: false }, view: "home" });
+    set({ user: { username: result.username }, view: "home" });
     await get().refresh();
   },
 
-  logout: async () => {
-    const { backend, mode } = get();
-    if (mode === "online" && backend instanceof OnlineBackend) {
-      await backend.logout();
-      clearSession();
-    }
-    if (mode === "local") {
-      get().localBackend?.logout();
-    }
+  logout: () => {
+    get().localBackend?.logout();
     set({
       view: "landing",
-      mode: null,
       user: null,
       backend: null,
       localBackend: null,
       localFilePath: null,
       localSavedAt: null,
       data: emptyUserData(),
-      requests: [],
       chaseGame: null,
       speedGame: null,
       chasePrefill: null,
@@ -253,23 +204,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       ]);
       set({
         data: { players, teams, chaseHistory, speedHistory },
-        localSavedAt: get().mode === "local" ? Date.now() : null,
+        localSavedAt: Date.now(),
       });
-      if (get().user?.isAdmin === true) {
-        await get().refreshRequests();
-      }
     } finally {
       set({ dataLoading: false });
     }
-  },
-
-  refreshRequests: async () => {
-    const backend = get().backend;
-    if (backend === null) {
-      return;
-    }
-    const requests = await backend.getRequests();
-    set({ requests });
   },
 
   setChaseGame: (game) => set({ chaseGame: game }),
@@ -350,25 +289,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     await get().refresh();
   },
 
-  approveRequest: async (ref) => {
-    const backend = get().backend;
-    if (backend === null) {
-      throw new Error("Aucun backend actif.");
-    }
-    const account = await backend.approveRequest(ref);
-    await get().refreshRequests();
-    return account;
-  },
-
-  rejectRequest: async (ref) => {
-    const backend = get().backend;
-    if (backend === null) {
-      throw new Error("Aucun backend actif.");
-    }
-    await backend.rejectRequest(ref);
-    await get().refreshRequests();
-  },
-
   changeCode: async (oldCode, newCode) => {
     const backend = get().backend;
     if (backend === null) {
@@ -383,16 +303,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       throw new Error("Aucun backend actif.");
     }
     await backend.deleteAccount();
-    clearSession();
     set({
       view: "landing",
-      mode: null,
       user: null,
       backend: null,
       localBackend: null,
       localFilePath: null,
       data: emptyUserData(),
-      requests: [],
     });
   },
 
@@ -462,13 +379,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       // Stockage indisponible, l'evenement Tauri reste le canal principal.
     }
     await publishLive(payload);
-    if (get().mode === "online") {
-      try {
-        await get().backend?.saveLive(payload);
-      } catch {
-        // Le live en ligne est un affichage : un echec ne bloque pas l'arene.
-      }
-    }
   },
 
   publishCountdownState: async (countdown) => {

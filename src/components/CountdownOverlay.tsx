@@ -24,7 +24,10 @@ export function CountdownOverlay({
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/95">
       <p className="mb-4 text-lg text-zinc-400">{competName}</p>
-      <p className="text-8xl font-black text-amber-400" aria-live="polite">
+      <p
+        className="text-8xl font-black tracking-tight text-amber-400 tabular-nums"
+        aria-live="polite"
+      >
         {count === 0 ? "C'est parti !" : count}
       </p>
     </div>

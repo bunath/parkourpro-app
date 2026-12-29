@@ -41,13 +41,16 @@ export function ChaseHistoryPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {sorted.map((competition) => (
-            <Card key={competition.id}>
+            <Card
+              key={competition.id}
+              className="transition-all hover:-translate-y-0.5 hover:border-zinc-700 hover:shadow-xl hover:shadow-black/30"
+            >
               <button
                 type="button"
                 onClick={() => setDetail(competition)}
                 className="w-full text-left"
               >
-                <h2 className="text-lg font-bold">{competition.name}</h2>
+                <h2 className="text-lg font-extrabold tracking-tight">{competition.name}</h2>
                 <p className="text-sm text-zinc-400">
                   {competition.date} - {competition.manches} manche(s) -{" "}
                   {competition.players.length} joueur(s)
@@ -94,7 +97,7 @@ export function ChaseHistoryPage() {
           ) : (
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400">
+                <tr className="border-b border-zinc-800 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
                   <th className="py-2">Manche</th>
                   <th>Chat</th>
                   <th>Souris</th>
@@ -104,8 +107,11 @@ export function ChaseHistoryPage() {
               </thead>
               <tbody>
                 {detail.results.map((result) => (
-                  <tr key={result.manche} className="border-b border-zinc-900">
-                    <td className="py-2">{result.manche}</td>
+                  <tr
+                    key={result.manche}
+                    className="border-b border-zinc-900 last:border-0 hover:bg-zinc-800/40"
+                  >
+                    <td className="py-2 font-semibold text-zinc-300">{result.manche}</td>
                     <td>
                       {playerName(result.chat)} ({teamNameOf(detail, result.chatTeam)})
                     </td>

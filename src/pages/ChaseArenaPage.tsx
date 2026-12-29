@@ -211,16 +211,28 @@ export function ChaseArenaPage() {
     return (
       <Card
         key={team.id}
-        className={isChat ? "border-amber-400" : isSouris ? "border-sky-400" : ""}
+        className={
+          isChat
+            ? "border-amber-400 ring-1 ring-amber-400/30"
+            : isSouris
+              ? "border-sky-400 ring-1 ring-sky-400/30"
+              : ""
+        }
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xl font-bold">{team.name}</h2>
-          <span className="text-3xl font-black">{game.scores[team.id] ?? 0}</span>
+          <h2 className="text-xl font-extrabold tracking-tight">{team.name}</h2>
+          <span className="text-4xl font-black tabular-nums">{game.scores[team.id] ?? 0}</span>
         </div>
-        <p className="text-lg font-semibold text-amber-300">
+        <p
+          className={`text-lg font-semibold ${
+            isChat ? "text-amber-300" : isSouris ? "text-sky-300" : "text-zinc-400"
+          }`}
+        >
           {isChat ? "Chat" : isSouris ? "Souris" : ""}
         </p>
-        <p className="mt-1 text-2xl">{current !== null ? playerName(current) : "-"}</p>
+        <p className="mt-1 text-2xl font-semibold">
+          {current !== null ? playerName(current) : "-"}
+        </p>
         <p className="mt-2 text-sm text-zinc-400">
           Suivant : {next !== null ? playerName(next) : "-"}
         </p>
@@ -253,7 +265,7 @@ export function ChaseArenaPage() {
         </div>
       </div>
 
-      <p className="mb-6 text-center font-mono text-6xl font-bold text-amber-400">
+      <p className="mb-6 text-center font-mono text-7xl font-bold tracking-tight text-amber-400 tabular-nums">
         {formatDurationMs(timer.remainingMs)}
       </p>
 
@@ -263,11 +275,13 @@ export function ChaseArenaPage() {
 
       {!game.running && !game.finished && (
         <Card className="mb-6">
-          <h2 className="mb-4 text-lg font-semibold">Selection manuelle avant la manche</h2>
+          <h2 className="mb-4 text-lg font-bold tracking-tight">
+            Selection manuelle avant la manche
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {game.teams.map((team) => (
-              <div key={team.id} className="rounded-lg border border-zinc-800 p-4">
-                <h3 className="mb-3 font-semibold">{team.name}</h3>
+              <div key={team.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+                <h3 className="mb-3 font-bold tracking-tight">{team.name}</h3>
                 <div className="mb-3 flex gap-2">
                   <Button
                     variant={roles[team.id] === "chat" ? "primary" : "secondary"}
@@ -320,12 +334,14 @@ export function ChaseArenaPage() {
         <Button
           disabled={!game.running}
           onClick={() => void applyOutcome("touch", timer.remainingMs)}
+          className="px-6 py-3 text-base"
         >
           Touchee
         </Button>
         <Button
           disabled={!game.running}
           onClick={() => void applyOutcome("escape", timer.remainingMs)}
+          className="px-6 py-3 text-base"
         >
           Echappee
         </Button>
@@ -344,12 +360,12 @@ export function ChaseArenaPage() {
 
       {game.results.length > 0 && (
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">Manches jouees</h2>
+          <h2 className="mb-3 text-lg font-bold tracking-tight">Manches jouees</h2>
           <ul className="space-y-1 text-sm">
             {game.results.map((result) => (
               <li
                 key={result.manche}
-                className="flex flex-wrap justify-between gap-2 border-b border-zinc-800 py-1"
+                className="flex flex-wrap justify-between gap-2 border-b border-zinc-800 py-2 last:border-0"
               >
                 <span>
                   Manche {result.manche} : {playerName(result.chat)} (

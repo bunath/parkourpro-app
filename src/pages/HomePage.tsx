@@ -1,7 +1,7 @@
 // Accueil apres connexion : 4 cartes (Chase Tag, Speedrun, Acrobaties
 // "Bientot disponible", Joueurs et Equipes).
 
-import { Timer, Trophy, Users, Zap } from "lucide-react";
+import { ChevronRight, Timer, Trophy, Users, Zap } from "lucide-react";
 import { useAppStore } from "../store/appStore";
 import { Card, PageTitle } from "../components/ui";
 
@@ -47,20 +47,35 @@ export function HomePage() {
         title={`Bonjour ${user?.username ?? ""}`}
         subtitle="Choisissez une competition ou gerez vos joueurs et equipes."
       />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {cards.map((card) => (
-          <Card key={card.title} className={card.disabled ? "opacity-60" : ""}>
+          <Card
+            key={card.title}
+            className={
+              card.disabled
+                ? "opacity-60"
+                : "transition-all hover:-translate-y-0.5 hover:border-amber-400/40 hover:shadow-xl hover:shadow-black/30"
+            }
+          >
             <button
               type="button"
               onClick={card.onClick}
               disabled={card.disabled}
-              className="flex w-full flex-col items-start gap-3 text-left disabled:cursor-not-allowed"
+              className="group flex w-full flex-col items-start gap-3 text-left disabled:cursor-not-allowed"
             >
-              <card.icon className="h-8 w-8 text-amber-400" aria-hidden="true" />
-              <span className="text-xl font-bold">{card.title}</span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/10 ring-1 ring-amber-400/20">
+                <card.icon className="h-6 w-6 text-amber-400" aria-hidden="true" />
+              </span>
+              <span className="text-xl font-extrabold tracking-tight">{card.title}</span>
               <span className="text-sm text-zinc-400">{card.description}</span>
               {!card.disabled && (
-                <span className="text-sm font-semibold text-amber-300">Ouvrir</span>
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-amber-300">
+                  Ouvrir
+                  <ChevronRight
+                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
               )}
             </button>
           </Card>
