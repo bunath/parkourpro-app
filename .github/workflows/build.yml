@@ -1,0 +1,60 @@
+name: Build PARKOUR-PRO Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2025
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Rebuild better-sqlite3 pour Electron
+        run: npx electron-rebuild -f -w better-sqlite3
+
+      - name: Build Windows (installeur + portable + zip)
+        run: npm run build:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload installeur NSIS
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: PARKOUR-PRO-Setup
+          path: dist/*.exe
+          retention-days: 30
+
+      - name: Upload ZIP portable
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: PARKOUR-PRO-Portable-ZIP
+          path: dist/*.zip
+          retention-days: 30
+
+      - name: Créer la Release GitHub (sur tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.exe
+            dist/*.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
