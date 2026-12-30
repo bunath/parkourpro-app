@@ -16,7 +16,7 @@ describe("flux local automatique", () => {
   beforeEach(() => {
     stubLocalStorage();
     useAppStore.setState({
-      view: "landing",
+      view: "local-auth",
       user: null,
       backend: null,
       localBackend: null,
@@ -51,7 +51,7 @@ describe("flux local automatique", () => {
     await store.initLocal();
     await store.createLocalAccount("nath", "123456");
     store.logout();
-    expect(useAppStore.getState().view).toBe("landing");
+    expect(useAppStore.getState().view).toBe("local-auth");
     expect(await useAppStore.getState().initLocal()).toBe(true);
     await useAppStore.getState().loginLocal("nath", "123456");
     expect(useAppStore.getState().view).toBe("home");
@@ -73,6 +73,16 @@ describe("flux local automatique", () => {
     expect(useAppStore.getState().view).toBe("home");
   });
 
+  it("la suppression du compte renvoie vers la connexion", async () => {
+    const store = useAppStore.getState();
+    await store.initLocal();
+    await store.createLocalAccount("nath", "123456");
+    await useAppStore.getState().deleteAccount();
+    const after = useAppStore.getState();
+    expect(after.view).toBe("local-auth");
+    expect(after.user).toBeNull();
+  });
+
   it("l'import remplace la base courante et renvoie vers la connexion", async () => {
     const store = useAppStore.getState();
     await store.initLocal();
@@ -85,5 +95,13 @@ describe("flux local automatique", () => {
     expect(after.user).toBeNull();
     await useAppStore.getState().loginLocal("marie", "654321");
     expect(useAppStore.getState().view).toBe("home");
+  });
+});
+
+describe("vue initiale", () => {
+  it("au démarrage, l'application ouvre la connexion locale", async () => {
+    vi.resetModules();
+    const fresh = await import("./appStore");
+    expect(fresh.useAppStore.getState().view).toBe("local-auth");
   });
 });

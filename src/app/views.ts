@@ -2,7 +2,6 @@
 // courante vit dans le store.
 
 export type View =
-  | "landing"
   | "local-auth"
   | "home"
   | "players"

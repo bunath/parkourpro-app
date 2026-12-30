@@ -82,7 +82,7 @@ interface AppStore {
 }
 
 export const useAppStore = create<AppStore>()((set, get) => ({
-  view: "landing",
+  view: "local-auth",
   user: null,
   backend: null,
   localBackend: null,
@@ -176,7 +176,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   logout: () => {
     get().localBackend?.logout();
     set({
-      view: "landing",
+      view: "local-auth",
       user: null,
       backend: null,
       localBackend: null,
@@ -304,7 +304,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
     await backend.deleteAccount();
     set({
-      view: "landing",
+      view: "local-auth",
       user: null,
       backend: null,
       localBackend: null,

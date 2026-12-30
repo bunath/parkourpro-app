@@ -12,7 +12,6 @@ import { Button, Card, ErrorBanner, Field, NoticeBanner, TextInput } from "../co
 type AuthMode = "loading" | "login" | "create" | "add";
 
 export function LocalAuthPage() {
-  const go = useAppStore((state) => state.go);
   const initLocal = useAppStore((state) => state.initLocal);
   const createLocalAccount = useAppStore((state) => state.createLocalAccount);
   const addLocalAccount = useAppStore((state) => state.addLocalAccount);
@@ -197,9 +196,6 @@ export function LocalAuthPage() {
             )}
           </form>
         )}
-        <Button variant="ghost" className="mt-4 w-full" onClick={() => go("landing")}>
-          Retour à l'accueil
-        </Button>
       </Card>
     </main>
   );

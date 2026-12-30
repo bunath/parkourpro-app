@@ -13,7 +13,6 @@ import { ChaseArenaPage } from "./pages/ChaseArenaPage";
 import { ChaseHistoryPage } from "./pages/ChaseHistoryPage";
 import { ChaseWizardPage } from "./pages/ChaseWizardPage";
 import { HomePage } from "./pages/HomePage";
-import { LandingPage } from "./pages/LandingPage";
 import { LocalAuthPage } from "./pages/LocalAuthPage";
 import { PlayersPage } from "./pages/PlayersPage";
 import { SpeedArenaPage } from "./pages/SpeedArenaPage";
@@ -43,9 +42,6 @@ export default function App() {
     return <ScoresView />;
   }
 
-  if (view === "landing") {
-    return <LandingPage />;
-  }
   if (view === "local-auth") {
     return <LocalAuthPage />;
   }

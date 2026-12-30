@@ -20,16 +20,16 @@ pnpm install
 pnpm dev                                   # http://localhost:1420
 ```
 
-La page d'accueil (landing) s'affiche : la carte Mode Local et la carte
-Application Bureau (liens de telechargement depuis les releases GitHub
-`bunath/parkourpro-app`).
+L'écran de connexion locale s'affiche directement (pas de page
+d'accueil) : premier lancement = création de compte, ensuite
+connexion nom + code.
 
 Verifier aussi les outils de verification :
 
 ```sh
 pnpm typecheck
 pnpm lint
-pnpm test        # 86 tests attendus
+pnpm test        # 95 tests attendus
 pnpm build       # build web (dist/)
 ```
 
@@ -39,9 +39,9 @@ Pas de selection de fichier : la base est creee toute seule a
 l'emplacement par defaut (dossier de donnees de l'application sous Tauri,
 nom fixe en developpement web).
 
-1. Premier lancement : sur la landing, choisir « Local », puis creer un
-   compte (nom d'utilisateur + code 6 chiffres + confirmation).
-   L'accueil s'affiche directement.
+1. Premier lancement : l'écran de création de compte s'affiche
+   directement, creer un compte (nom d'utilisateur + code 6 chiffres
+   - confirmation). L'accueil s'affiche directement.
 2. Se deconnecter, puis se reconnecter avec le nom et le code : la base
    est retrouvee toute seule.
 3. Creer un deuxieme compte : sur l'ecran de connexion, « Creer un

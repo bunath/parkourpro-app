@@ -3,10 +3,13 @@
 // Nom du fichier .database, heure de derniere sauvegarde, bouton
 // Sauvegarder.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { APP_VERSION } from "../lib/constants";
 import { isValidAccessCode } from "../lib/validation";
 import { useAppStore } from "../store/appStore";
+import { RELEASE_PAGE_URL, isNewerVersion, loadLatestRelease } from "../services/updateCheck";
+import type { LatestRelease } from "../services/updateCheck";
 import {
   downloadText,
   isTauriEnvironment,
@@ -35,8 +38,33 @@ export function AccountPage() {
   const [confirmCode, setConfirmCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [release, setRelease] = useState<LatestRelease | null>(null);
+  const [releaseFailed, setReleaseFailed] = useState(false);
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadLatestRelease()
+      .then((info) => {
+        if (cancelled) {
+          return;
+        }
+        if (info === null) {
+          setReleaseFailed(true);
+        } else {
+          setRelease(info);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReleaseFailed(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const submitChangeCode = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -299,6 +327,31 @@ export function AccountPage() {
               }}
             />
           </div>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold">Mises à jour</h2>
+          {release === null ? (
+            <p className="text-sm text-zinc-400">
+              {releaseFailed ? "Vérification impossible." : "Vérification..."}
+            </p>
+          ) : isNewerVersion(release.tag, APP_VERSION) ? (
+            <div className="space-y-3">
+              <p className="text-sm text-zinc-300">
+                Nouvelle version {release.tag} disponible (version actuelle {APP_VERSION}).
+              </p>
+              <a
+                href={release.exeUrl ?? release.zipUrl ?? RELEASE_PAGE_URL}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-sm shadow-amber-400/20 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Télécharger la version {release.tag}
+              </a>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-300">Tu es à jour (version {APP_VERSION}).</p>
+          )}
         </Card>
 
         <Card className="border-red-900/60 bg-red-950/10">

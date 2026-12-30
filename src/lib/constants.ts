@@ -1,7 +1,11 @@
 // Constantes de l'application.
 
-// Releases GitHub de l'application bureau : la page d'accueil y verifie
-// les mises a jour. C'est le seul appel vers l'exterieur.
+// Version courante de l'application (a aligner sur package.json et
+// tauri.conf.json lors des montées de version).
+export const APP_VERSION = "0.1.0";
+
+// Releases GitHub de l'application bureau : Mon Compte y verifie les
+// mises a jour. C'est le seul appel vers l'exterieur.
 export const RELEASES_API_URL =
   "https://api.github.com/repos/bunath/parkourpro-app/releases/latest";
 export const REPO_URL = "https://github.com/bunath/parkourpro-app";

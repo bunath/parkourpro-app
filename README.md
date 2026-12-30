@@ -14,8 +14,9 @@ Version 0.1.0 : la réécriture est complète et vérifiée (voir `CHANGELOG.md`
 
 Fonctionnel :
 
-- Page d'accueil (landing) : accès au mode local, vérification des mises à
-  jour (releases GitHub `bunath/parkourpro-app`) et code source.
+- Démarrage direct en mode local : l'application ouvre la connexion
+  locale sans page d'accueil. Vérification des mises à jour dans Mon
+  Compte (releases GitHub `bunath/parkourpro-app`).
 - Mode local : premier lancement = création d'un compte, la base est créée
   automatiquement ; ensuite connexion nom + code. Export / import de la
   base depuis Mon Compte.
@@ -38,7 +39,7 @@ Non fait (voir `CHANGELOG.md`, section « Reste ouvert ») :
 - Les icônes dans `src-tauri/icons/` sont à générer (`pnpm tauri icon`).
 
 Le mode en ligne est retiré : seul appel vers l'extérieur, la
-vérification des mises à jour sur la page d'accueil (releases
+vérification des mises à jour dans Mon Compte (releases
 `bunath/parkourpro-app`).
 
 ## Stack
@@ -79,5 +80,5 @@ Voir `docs/architecture.md`.
 ## Tester
 
 Voir `TESTER.md` : scénarios pas à pas (mode local uniquement pour ce
-dépôt : landing, auth locale, wizards chase et speedrun, arènes, fenêtre
+dépôt : auth locale, wizards chase et speedrun, arènes, fenêtre
 scores, export / import, suppression de compte).

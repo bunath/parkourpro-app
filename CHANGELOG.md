@@ -4,11 +4,27 @@
 > basée sur la réécriture v0.1.0. Le serveur et le mode en ligne ne font
 > pas partie de ce dépôt.
 
+## Suppression de la page d'accueil
+
+L'application démarre directement en mode local, sans page d'accueil :
+l'écran de connexion locale s'affiche au lancement (premier lancement =
+création d'un compte, ensuite connexion nom + code).
+
+- Supprimée : page `LandingPage` (choix du mode local, carte
+  Application Bureau avec téléchargement .exe / .zip).
+- La vérification des mises à jour est déplacée dans Mon Compte
+  (nouveau service `updateCheck.ts`, carte « Mises à jour ») : elle
+  reste le seul appel vers l'extérieur.
+- Déconnexion et suppression de compte renvoient vers la connexion
+  locale.
+- Tests : 95 (6 nouveaux tests pour la vérification des mises à jour,
+  2 pour le démarrage direct en local, 1 pour la version courante).
+
 ## Retrait du mode en ligne
 
 Le mode en ligne est retiré : l'application est locale uniquement. Le
-seul appel vers l'extérieur est la vérification des mises à jour sur la
-page d'accueil (releases GitHub `bunath/parkourpro-app`).
+seul appel vers l'extérieur est la vérification des mises à jour dans
+Mon Compte (releases GitHub `bunath/parkourpro-app`).
 
 - Supprimés : `OnlineBackend`, `OnlineLivePublisher`, pages
   `OnlineAuthPage` et `AdminPage`, service `notifications.ts` (formatage
@@ -41,8 +57,6 @@ page d'accueil (releases GitHub `bunath/parkourpro-app`).
 - Primitifs partagés : boutons arrondis avec anneau de focus ambre et léger
   rétrécissement au clic, cartes arrondies avec ombre, titres plus grands,
   champs avec anneau de focus, modale avec flou d'arrière-plan.
-- Page d'accueil : titre en dégradé, cartes avec icônes encadrées et survol,
-  badge de version teinté ambre.
 - Navigation : logo dans un carré ambre, élément actif teinté ambre.
 - Accueil, arènes, fenêtre scores, joueurs, assistants et historiques :
   chronos plus grands avec chiffres tabulaires, cartes d'équipes avec
