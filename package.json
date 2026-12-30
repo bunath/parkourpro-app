@@ -1,72 +1,32 @@
 {
-  "name": "parkour-pro-desktop",
-  "version": "3.0.0",
-  "description": "PARKOUR-PRO – Application de gestion de compétitions de parkour",
-  "main": "main.js",
+  "name": "parkourpro-app",
+  "private": true,
+  "version": "4.0.0",
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win --x64",
-    "build:portable": "electron-builder --win --x64 --config.win.target=portable",
-    "build:all": "electron-builder --win --mac --linux"
-  },
-  "build": {
-    "appId": "fr.nathabu.parkour-pro",
-    "productName": "PARKOUR-PRO",
-    "copyright": "© 2024 Nath",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "preload-update.js",
-      "src/**/*",
-      "node_modules/**/*"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        },
-        {
-          "target": "zip",
-          "arch": ["x64"]
-        }
-      ],
-      "icon": "src/assets/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "language": "1036",
-      "installerIcon": "src/assets/icon.ico",
-      "uninstallerIcon": "src/assets/icon.ico",
-      "installerHeaderIcon": "src/assets/icon.ico",
-      "installerSidebar": "src/assets/installer-sidebar.bmp",
-      "installerHeader": "src/assets/installer-header.bmp",
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "PARKOUR-PRO",
-      "runAfterFinish": true
-    },
-    "portable": {
-      "artifactName": "PARKOUR-PRO-${version}-portable.exe"
-    }
-  },
-  "devDependencies": {
-    "electron": "^28.0.0",
-    "electron-builder": "24.6.4"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@fontsource/bebas-neue": "^5.2.7",
-    "@fontsource/dm-sans": "^5.2.8",
-    "@fontsource/jetbrains-mono": "^5.2.8",
-    "better-sqlite3": "^9.4.3"
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-opener": "^2.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
   }
 }
+

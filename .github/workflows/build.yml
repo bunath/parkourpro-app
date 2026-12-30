@@ -1,60 +1,44 @@
 name: Build PARKOUR-PRO Windows
-
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
 jobs:
-  build-windows:
-    runs-on: windows-2025
-
+  build:
+    runs-on: windows-latest
     steps:
-      - name: Checkout du code
-        uses: actions/checkout@v4.2.2
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4.4.0
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Installation des dépendances
-        run: npm ci
-
-      - name: Rebuild better-sqlite3 pour Electron
-        run: npx electron-rebuild -f -w better-sqlite3
-
-      - name: Build Windows (installeur + portable + zip)
-        run: npm run build:win
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload installeur NSIS
-        uses: actions/upload-artifact@v4.6.2
+          version: 11.24.0
+      - uses: actions/setup-node@v4
         with:
-          name: PARKOUR-PRO-Setup
-          path: dist/*.exe
-          retention-days: 30
-
-      - name: Upload ZIP portable
-        uses: actions/upload-artifact@v4.6.2
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Tester
+        run: pnpm test
+      - name: Construire l’application
+        run: pnpm tauri build
+      - name: Joindre les installateurs
+        uses: actions/upload-artifact@v4
         with:
-          name: PARKOUR-PRO-Portable-ZIP
-          path: dist/*.zip
-          retention-days: 30
-
-      - name: Créer la Release GitHub (sur tag)
+          name: PARKOUR-PRO-Windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/parkourpro.exe
+      - name: Publier la version
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/*.exe
-            dist/*.zip
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/parkourpro.exe
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

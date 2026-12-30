@@ -1,73 +1,50 @@
-# PARKOUR-PRO — Build en ligne (sans droits admin)
+# PARKOUR-PRO
 
-## 🚀 Compiler l'application depuis GitHub Actions
+Application de bureau de gestion des compétitions de parkour. L’interface utilise React, TypeScript et Vite. Les commandes de bureau et la base SQLite sont gérées par Tauri 2 et Rust.
 
-Tu peux générer l'installateur `.exe` directement depuis GitHub, **sans rien installer sur ton PC**.
+## Démarrage
 
----
+Installer Node.js 22 ou plus récent et Rust stable. Sous Windows, Tauri nécessite également les outils de compilation C++ de Visual Studio et WebView2.
 
-## 📋 Étapes
-
-### 1. Pousser le code sur GitHub
-Si ce n'est pas déjà fait :
-```bash
-git init
-git remote add origin https://github.com/nathbu92/chronoapp.git
-git add .
-git commit -m "feat: version avec GitHub Actions"
-git push origin main
+```sh
+pnpm install --frozen-lockfile
+pnpm tauri dev
 ```
 
----
+Pour ouvrir uniquement l’interface dans un navigateur, lancer `pnpm dev`. Ce mode utilise le stockage du navigateur pour les données locales.
 
-### 2. Option A — Build manuel (n'importe quand)
+## Vérifications et compilation
 
-1. Va sur **https://github.com/nathbu92/chronoapp**
-2. Clique sur l'onglet **Actions**
-3. Dans la liste à gauche, clique sur **"Build PARKOUR-PRO Windows"**
-4. Clique sur le bouton **"Run workflow"** → **"Run workflow"**
-5. Attends ~5 minutes ⏳
-6. Clique sur le build terminé → section **Artifacts** → télécharge **PARKOUR-PRO-Windows.zip**
-7. Dézippe → tu as ton `.exe` 🎉
-
----
-
-### 3. Option B — Release automatique (recommandé pour les mises à jour)
-
-À chaque nouvelle version, crée un tag Git :
-```bash
-git tag v2.1.0
-git push origin v2.1.0
+```sh
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm tauri build
 ```
 
-GitHub Actions va automatiquement :
-- ✅ Builder l'`.exe`
-- ✅ Créer une **Release GitHub** avec l'installateur joint
-- ✅ La **mise à jour automatique** dans l'app détectera cette release et proposera la mise à jour aux utilisateurs
+Les installateurs se trouvent dans `src-tauri/target/release/bundle`. Le workflow GitHub Actions permet de lancer une compilation Windows manuellement et de publier les fichiers lors de la création d’un tag `v*`.
 
----
+## Fonctionnalités
 
-## 🔄 Mise à jour automatique
+- Profils locaux, connexion par code à six chiffres, changement de code et suppression du profil.
+- Gestion des joueurs, photos, pseudonymes et équipes, avec import CSV.
+- Préparation Chase Tag, import d’équipes ou d’une compétition passée, ordre des joueurs, durée, règles, chronomètre, rotations, repos et mort subite.
+- Speedrun solo ou par équipes, ordre de passage, fautes, pénalités et correction des temps.
+- Historiques détaillés, suppression de compétitions et fenêtre de scores en direct.
+- Export et restauration JSON. Les sauvegardes de la version Electron sont acceptées.
+- Rubriques Acrobaties conservées comme écrans « à venir », conformément à la version précédente.
 
-La MAJ auto est configurée dans `main.js` pour pointer sur :
-```
-https://github.com/nathbu92/chronoapp/releases/latest
-```
+## Données existantes
 
-**Workflow complet :**
-1. Tu modifies le code
-2. Tu bumpes la version dans `package.json` (ex: `"version": "2.1.0"`)
-3. Tu crées le tag : `git tag v2.1.0 && git push origin v2.1.0`
-4. GitHub Actions build et publie la release automatiquement
-5. Les utilisateurs qui ont l'app reçoivent la notif de mise à jour au démarrage ✅
+Au premier démarrage sur Windows, l’application recherche la base Electron dans les dossiers usuels de `%APPDATA%` et copie les profils et leurs données dans sa nouvelle base. La base d’origine reste intacte. Une sauvegarde JSON exportée depuis l’ancienne application peut également être importée dans Mon compte. La restauration fusionne les éléments par identifiant.
 
----
+## Organisation
 
-## ⚙️ Structure du workflow
+- `src/app` contient la navigation, le tableau de bord, les profils et les historiques.
+- `src/components` contient les composants partagés et les listes de participants.
+- `src/competition` contient les préparations, les arènes et la logique des épreuves.
+- `src/api.ts` regroupe les appels aux commandes Tauri.
+- `src-tauri/src` contient les commandes Rust et la persistance SQLite.
 
-Le fichier `.github/workflows/build.yml` :
-- Tourne sur `windows-latest` (runner GitHub gratuit)
-- Installe Node.js 20
-- Lance `npm ci` puis `npm run build:win`
-- Upload l'`.exe` comme artifact (disponible 30 jours)
-- Si déclenché par un tag → crée une Release GitHub avec l'`.exe`
+La vérification des versions ouvre la page de publication GitHub lorsqu’une mise à jour est disponible. L’installation automatique signée nécessite une configuration de publication et une clé de signature propres au projet.
+
