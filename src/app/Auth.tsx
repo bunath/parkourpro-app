@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowRight, Flag, Gauge, Mail, ShieldCheck, Users } from "lucide-react";
 import { api } from "../api";
 import { Modal } from "../components/UI";
-import { Brand, CourseArt } from "./Brand";
+import { Brand } from "./Brand";
+import { CourseVisual } from "./CourseVisual";
 
 export function Auth({ onLogin, profiles }: { onLogin: (username: string, remember?: boolean) => Promise<void>; profiles: string[] }) {
   const [mode, setMode] = useState<"login" | "register">(profiles.length ? "login" : "register");
@@ -31,9 +32,9 @@ export function Auth({ onLogin, profiles }: { onLogin: (username: string, rememb
     <main className="auth-main">
       <section className="auth-story"><div className="story-grid"/>
         <div className="story-content"><div className="eyebrow accent"><span className="live-dot"/> PARKOUR-PRO</div>
-          <h1>Le terrain.<br/><em>Le chrono.</em><br/>Le classement.</h1>
-          <p>Votre espace de gestion des compétitions de parkour.</p>
-        </div><CourseArt/>
+          <h1>Gestion des<br/><em>compétitions</em><br/>de parkour.</h1>
+          <p>Chase Tag, Speedrun et gestion des participants.</p>
+        </div><CourseVisual/>
         <div className="story-footer"><span><Flag size={16}/> Chase Tag</span><span><Gauge size={16}/> Speedrun</span><span><Users size={16}/> Équipes</span></div>
       </section>
       <section className="auth-card">

@@ -19,12 +19,19 @@ export function Clock({ ms, running = false, targetEpoch, startEpoch }: { ms: nu
   return <div className="clock" aria-label="Chronomètre">{formatTime(value)}</div>;
 }
 export function ArenaTools() {
+  const [scoresError, setScoresError] = useState("");
+  const openScores = async () => {
+    setScoresError("");
+    try { await api.openScores(); }
+    catch (e) { setScoresError("Impossible d’ouvrir l’écran des scores. " + String(e)); }
+  };
   const full = async () => {
     if (desktop) { const win = getCurrentWindow(); await win.setFullscreen(!(await win.isFullscreen())); }
     else if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen();
   };
   return <div className="heading-actions"><button className="btn secondary" onClick={() => void full()} title="Plein écran"><Maximize size={17}/> Plein écran</button>
-    <button className="btn secondary" onClick={() => void api.openScores()}><Monitor size={17}/> Écran des scores</button></div>;
+    <button className="btn secondary" onClick={() => void openScores()}><Monitor size={17}/> Écran des scores</button>
+    {scoresError && <span className="error" role="alert">{scoresError}</span>}</div>;
 }
 export function ChaseArena({ setup: s, onFinish, confirm }: { setup: Setup; onFinish: Finish; confirm: (t: string, m: string, f: () => void) => void }) {
   const [state, setState] = useState(() => initialChase(s));

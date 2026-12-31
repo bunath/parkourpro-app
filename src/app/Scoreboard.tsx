@@ -8,9 +8,15 @@ import { Brand } from "./Brand";
 export function Scoreboard() {
   const [score, setScore] = useState<LiveScore | null>(null);
   useEffect(() => {
-    let stop: (() => void) | undefined; let active = true;
-    void api.getScores().then(s => { if (active) setScore(s); });
-    void api.watchScores(s => setScore(s)).then(fn => { if (active) stop = fn; else fn(); });
+    let stop: (() => void) | undefined; let active = true; let received = false;
+    void api.watchScores(s => {
+      received = true;
+      if (active) setScore(s);
+    }).then(fn => {
+      if (!active) { fn(); return; }
+      stop = fn;
+      return api.getScores().then(s => { if (active && !received) setScore(s); });
+    }).catch(console.error);
     return () => { active = false; stop?.(); };
   }, []);
   return <main className="scoreboard"><header><Brand/><span className="version-pill"><i/> Écran des scores</span></header>

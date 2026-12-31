@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowRight, Flag, Gauge, LayoutGrid, MoveUpRight, Sparkles, Trophy, Users, Zap } from "lucide-react";
 import type { Workspace } from "../domain";
-import { CourseArt } from "./Brand";
+import { CourseVisual } from "./CourseVisual";
 import type { View } from "./navigation";
 
 export function Dashboard({ username, data, go }: { username: string; data: Workspace; go: (v: View) => void }) {
@@ -14,7 +14,7 @@ export function Dashboard({ username, data, go }: { username: string; data: Work
     <section className="dashboard-hero"><div className="hero-copy"><div className="eyebrow accent"><span className="live-dot"/> TABLEAU DE BORD</div>
       <h1>Bonjour, {username}<span className="hero-period">.</span></h1><p>Votre espace de gestion des compétitions de parkour.</p>
       <button className="btn primary" onClick={() => go("chase-new")}>Nouvelle compétition <ArrowRight size={17}/></button>
-    </div><div className="hero-art"><CourseArt/></div></section>
+    </div><div className="hero-art"><CourseVisual/></div></section>
     <div className="stat-grid">
       {[{ label: "Joueurs", n: data.players.length, icon: Users, view: "players" as View },
         { label: "Équipes", n: data.teams.length, icon: LayoutGrid, view: "teams" as View },

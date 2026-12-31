@@ -93,6 +93,7 @@ pub async fn write_backup(username: String, workspace: Value) -> Result<bool, St
 pub fn database_path(db: State<'_, Database>) -> String { db.path.to_string_lossy().into_owned() }
 
 pub struct LiveScores(pub Mutex<Value>);
+pub struct ScoreWindowLock(pub Mutex<()>);
 
 #[tauri::command]
 pub fn publish_scores(app: AppHandle, state: State<'_, LiveScores>, scores: Value) -> Result<(), String> {
@@ -106,13 +107,31 @@ pub fn get_scores(state: State<'_, LiveScores>) -> Result<Value, String> {
 }
 
 #[tauri::command]
-pub fn open_scores(app: AppHandle) -> Result<(), String> {
+pub async fn open_scores(app: AppHandle, lock: State<'_, ScoreWindowLock>) -> Result<(), String> {
+    // Two quick clicks can arrive before the first window has finished opening.
+    let _guard = lock.0.lock().map_err(error)?;
     if let Some(window) = app.get_webview_window("scores") {
+        window.show().map_err(error)?;
+        window.unminimize().map_err(error)?;
         window.set_focus().map_err(error)?;
     } else {
-        WebviewWindowBuilder::new(&app, "scores", WebviewUrl::App("index.html?scores=1".into()))
+        WebviewWindowBuilder::new(&app, "scores", WebviewUrl::App("index.html".into()))
             .title("PARKOUR-PRO · Scores").inner_size(1000.0, 680.0).build().map_err(error)?;
     }
     Ok(())
+}
+
+#[tauri::command]
+pub fn open_devtools(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = window;
+        Err("Outils disponibles en développement uniquement".into())
+    }
 }
 

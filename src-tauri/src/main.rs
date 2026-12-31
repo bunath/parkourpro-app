@@ -15,6 +15,7 @@ fn main() {
             let database = storage::Database::open(&directory)?;
             app.manage(database);
             app.manage(commands::LiveScores(Mutex::new(serde_json::Value::Null)));
+            app.manage(commands::ScoreWindowLock(Mutex::new(())));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -22,7 +23,7 @@ fn main() {
             commands::load_workspace, commands::save_workspace, commands::change_code,
             commands::delete_profile, commands::read_backup, commands::write_backup,
             commands::database_path, commands::publish_scores, commands::get_scores,
-            commands::open_scores
+            commands::open_scores, commands::open_devtools
         ])
         .run(tauri::generate_context!())
         .expect("Impossible de démarrer PARKOUR-PRO");

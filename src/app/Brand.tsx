@@ -2,7 +2,7 @@ export function BrandMark({ large = false }: { large?: boolean }) {
   return <span className={"brand-mark" + (large ? " large-mark" : "")} aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M9 32 15 8h15l4 4-3 11-5 4H15l-1 5H9Zm8-11h8l2-8h-8l-2 8Z" fill="currentColor"/><path d="m5 32 2-8h4l-2 8H5Z" fill="currentColor"/></svg></span>;
 }
 export function Brand() {
-  return <div className="brand"><BrandMark/><div><strong>PARKOUR<span>PRO</span></strong><small>COMPETITION DESK</small></div></div>;
+  return <div className="brand"><BrandMark/><div><strong>PARKOUR<span>PRO</span></strong><small>GESTION SPORTIVE</small></div></div>;
 }
 export function CourseArt() {
   return <svg className="course-art" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
